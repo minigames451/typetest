@@ -10,6 +10,8 @@ html,body{height:100%;margin:0}
 body{background:#1d2433;color:#e8ecf5;font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:12px;user-select:none;-webkit-user-select:none}
 #rate{font-size:clamp(56px,14vw,112px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-align:center}
 #rate small{display:block;font-size:15px;font-weight:400;color:#9aa5bd;margin-top:6px}
+#stats{display:flex;gap:32px;color:#9aa5bd;font-size:16px;font-variant-numeric:tabular-nums}
+#stats b{color:#e8ecf5;font-size:24px;margin-left:6px}
 #box{width:min(100%,640px);height:52px}
 #input{width:100%;height:100%;font:inherit;font-size:20px;padding:0 16px;border:2px solid #fff;border-radius:10px;background:#141926;color:#e8ecf5;outline:none;user-select:text;-webkit-user-select:text}
 #kb{width:min(100%,760px);display:flex;flex-direction:column;gap:1.4vmin}
@@ -21,13 +23,15 @@ p{margin:0;color:#9aa5bd;font-size:14px}
 </head>
 <body>
 <div id="rate"><span id="n">0</span><small>타 / 초</small></div>
+<div id="stats"><span>최고<b id="best">0</b></span><span>총 타수<b id="total">0</b></span></div>
 <div id="box"><input id="input" hidden autocomplete="off" spellcheck="false" aria-label="입력창"></div>
 <div id="kb"></div>
 <p>/ 키를 누르면 입력창이 열리고, 한 번 더 누르면 닫혀요.</p>
 <script>
 const kb=document.getElementById('kb'),input=document.getElementById('input'),n=document.getElementById('n');
+const bestEl=document.getElementById('best'),totalEl=document.getElementById('total');
 const keys={},held={};
-let hits=[];
+let hits=[],best=0,total=0;
 for(const r of ['1234567890','qwertyuiop','asdfghjkl','zxcvbnm/']){
   const row=document.createElement('div');row.className='row';
   for(const c of r){
@@ -42,13 +46,20 @@ for(const r of ['1234567890','qwertyuiop','asdfghjkl','zxcvbnm/']){
   }
   kb.append(row);
 }
-function show(){n.textContent=hits.length}
+function show(){
+  const t=performance.now()-1000;
+  hits=hits.filter(h=>h>t);
+  best=Math.max(best,hits.length);
+  n.textContent=hits.length;
+  bestEl.textContent=best;
+  totalEl.textContent=total;
+}
 function down(c,src){
   held[c].add(src);keys[c].classList.add('on');
   if(c==='/'){
     input.hidden=!input.hidden;
     if(input.hidden)input.blur();else{input.value='';input.focus()}
-  }else{hits.push(performance.now());show()}
+  }else{hits.push(performance.now());total++;show()}
 }
 function up(c,src){held[c].delete(src);if(!held[c].size)keys[c].classList.remove('on')}
 function clearAll(){for(const c in held){held[c].clear();keys[c].classList.remove('on')}}
@@ -70,7 +81,7 @@ addEventListener('keyup',e=>{
   const c=charOf(e);if(c)up(c,e.code);
 });
 addEventListener('blur',clearAll);
-setInterval(()=>{const t=performance.now()-1000;hits=hits.filter(h=>h>t);show()},100);
+setInterval(show,100);
 </script>
 </body>
 </html>
