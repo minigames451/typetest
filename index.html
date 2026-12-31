@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>타자 키보드</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#1d2433;color:#e8ecf5;font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:12px;user-select:none;-webkit-user-select:none}
+#rate{font-size:clamp(56px,14vw,112px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-align:center}
+#rate small{display:block;font-size:15px;font-weight:400;color:#9aa5bd;margin-top:6px}
+#box{width:min(100%,640px);height:52px}
+#input{width:100%;height:100%;font:inherit;font-size:20px;padding:0 16px;border:2px solid #fff;border-radius:10px;background:#141926;color:#e8ecf5;outline:none;user-select:text;-webkit-user-select:text}
+#kb{width:min(100%,760px);display:flex;flex-direction:column;gap:1.4vmin}
+.row{display:flex;justify-content:center;gap:1.1vmin}
+.key{flex:0 1 calc(10% - 1vmin);height:clamp(42px,11vmin,68px);border:0;border-radius:8px;background:#323d55;box-shadow:0 4px 0 #141926;color:#e8ecf5;font:600 clamp(15px,3.4vmin,22px) system-ui,sans-serif;padding:0;touch-action:none;cursor:pointer}
+.key.on{background:#fff;color:#1d2433;transform:translateY(3px);box-shadow:0 1px 0 #141926}
+p{margin:0;color:#9aa5bd;font-size:14px}
+</style>
+</head>
+<body>
+<div id="rate"><span id="n">0</span><small>타 / 초</small></div>
+<div id="box"><input id="input" hidden autocomplete="off" spellcheck="false" aria-label="입력창"></div>
+<div id="kb"></div>
+<p>/ 키를 누르면 입력창이 열리고, 한 번 더 누르면 닫혀요.</p>
+<script>
+const kb=document.getElementById('kb'),input=document.getElementById('input'),n=document.getElementById('n');
+const keys={},held={};
+let hits=[];
+for(const r of ['1234567890','qwertyuiop','asdfghjkl','zxcvbnm/']){
+  const row=document.createElement('div');row.className='row';
+  for(const c of r){
+    const b=document.createElement('button');
+    b.className='key';b.textContent=c.toUpperCase();keys[c]=b;held[c]=new Set();row.append(b);
+    b.addEventListener('pointerdown',e=>{
+      e.preventDefault();b.setPointerCapture(e.pointerId);
+      down(c,'p'+e.pointerId);
+      if(c!=='/'&&!input.hidden)input.setRangeText(c,input.selectionStart,input.selectionEnd,'end');
+    });
+    for(const t of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,e=>up(c,'p'+e.pointerId));
+  }
+  kb.append(row);
+}
+function show(){n.textContent=hits.length}
+function down(c,src){
+  held[c].add(src);keys[c].classList.add('on');
+  if(c==='/'){
+    input.hidden=!input.hidden;
+    if(input.hidden)input.blur();else{input.value='';input.focus()}
+  }else{hits.push(performance.now());show()}
+}
+function up(c,src){held[c].delete(src);if(!held[c].size)keys[c].classList.remove('on')}
+function clearAll(){for(const c in held){held[c].clear();keys[c].classList.remove('on')}}
+// e.code를 쓰므로 한글 입력 상태에서도 동작
+function charOf(e){
+  if(/^Key[A-Z]$/.test(e.code))return e.code[3].toLowerCase();
+  const d=e.code.match(/^(?:Digit|Numpad)(\d)$/);if(d)return d[1];
+  if(e.code==='Slash'||e.code==='NumpadDivide'||e.key==='/')return '/';
+  return null;
+}
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const c=charOf(e);if(!c)return;
+  if(c==='/')e.preventDefault();
+  if(!e.repeat)down(c,e.code);
+});
+addEventListener('keyup',e=>{
+  if(e.key==='Meta')clearAll();
+  const c=charOf(e);if(c)up(c,e.code);
+});
+addEventListener('blur',clearAll);
+setInterval(()=>{const t=performance.now()-1000;hits=hits.filter(h=>h>t);show()},100);
+</script>
+</body>
+</html>
